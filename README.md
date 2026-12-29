@@ -2,6 +2,8 @@
 
 **Genética e gravidez em linguagem simples, com números em contexto e fontes para aprofundar a leitura.**
 
+**No ar:** [genetica-na-gestacao.up.railway.app](https://genetica-na-gestacao.up.railway.app/)
+
 [![CI](https://github.com/AndreRuperto/genetica-na-gestacao/actions/workflows/ci.yml/badge.svg)](https://github.com/AndreRuperto/genetica-na-gestacao/actions/workflows/ci.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-aad19c)](LICENSE)
 
@@ -84,58 +86,17 @@ npx playwright install chromium
 
 A integração contínua executa verificação de tipos, testes, build normal de produção e testes de acessibilidade a cada push e pull request. Consulte o [workflow de CI](.github/workflows/ci.yml).
 
-### Build de demonstração
+### Deploy
 
-A tabela T21 agora tem verificação documentada e o **build padrão de produção pode rodar sem exceções**. Se outras tabelas não conferidas forem adicionadas, a proteção continua ativa. Só para desenvolvimento e revisão de tabelas futuras, é possível permitir um build de demonstração:
-
-```bash
-PERMITIR_NAO_CONFERIDO=1 npm run build
-npm run preview -- --port 4340
-```
-
-No PowerShell:
-
-```powershell
-$env:PERMITIR_NAO_CONFERIDO = "1"
-npm.cmd run build
-npm.cmd run preview -- --port 4340
-```
-
-Essa variável **não valida os dados** e não remove os avisos da interface. Para voltar à validação padrão no PowerShell, execute `Remove-Item Env:PERMITIR_NAO_CONFERIDO`.
-
-## Deploy no Railway
-
-O repositório inclui um [`Dockerfile`](Dockerfile) com build em Node.js e servidor estático Caddy, além da configuração [`railway.json`](railway.json). O container final contém os arquivos gerados em `web/dist/` e escuta na variável `PORT` fornecida pelo Railway (8080 por padrão).
-
-1. Conecte este repositório ao serviço, usando a branch `main`.
-2. Mantenha **Root Directory** na raiz do repositório (`/`), pois o build também precisa de `data/`. Usar apenas `/web` exclui esses dados.
-3. Deixe **Build Command** e **Start Command** sem substituições manuais. A configuração usa o Dockerfile para construir e iniciar o site.
-4. Para a única tabela atual (T21, verificada no PSO), **não é mais necessário configurar `PERMITIR_NAO_CONFERIDO=1`**. Se essa variável já existir, remova-a para manter o bloqueio de futuras tabelas não conferidas. A liberação do build não transforma o site em ferramenta clínica.
-5. Faça um novo deploy com o commit mais recente e gere o domínio público em **Networking**.
-
-O build continua bloqueado quando houver alguma tabela pendente sem registro rastreável de conferência. O aviso educacional da calculadora permanece mesmo com a T21 conferida.
-
-Para testar o mesmo container localmente, a partir da raiz:
-
-```bash
-docker build -t genetica-na-gestacao .
-docker run --rm -p 8080:8080 genetica-na-gestacao
-```
-
-Abra http://localhost:8080. As rotas são servidas como páginas estáticas independentes, incluindo URLs acessadas diretamente, como `/sindromes/down/`.
+O site roda no Railway, com o [`Dockerfile`](Dockerfile) da raiz: build em Node.js e servidor estático Caddy. O build para se houver
+alguma tabela de dados sem conferência registrada. Passo a passo, build de demonstração e atualização das tabelas em
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Dados, referências e limites
 
 Os valores ficam em [`data/risco/t21.json`](data/risco/t21.json), separados do código. **As 25 linhas (21–45 anos) coincidem integralmente com a tabela pública do [Prenatal Screening Ontario](https://www.prenatalscreeningontario.ca/types-of-screening/chromosome-screening/chromosome-differences/chance-of-chromosome-differences-based-on-age/)**, que declara ser adaptada de Morris & Wald (2007). Os valores numéricos não precisaram de correção. Leia o [registro de auditoria](data/risco/CONFERENCIA-T21-2026-11-21.md), incluindo o escopo, as limitações e o teste de regressão. O schema verifica números inteiros positivos, continuidade, ordenação e metadados de conferência.
 
 O recorte atual é **trissomia 21 ao nascimento, em gestação única, para idades de referência entre 21 e 45 anos**. Não representa probabilidade de engravidar, resultado de exame ou avaliação de todas as condições de saúde. A tabela do PSO especifica idade **na data prevista do parto**. Na FIV ou com óvulos doados/congelados, **não há estimativa numérica**: o modo é apenas informativo. Idades fracionárias não são interpoladas; se a idade for obtida a partir de duas datas, são usados os anos completos na data prevista do parto. Exames e características individuais não entram na consulta.
-
-Para atualizar uma tabela:
-
-1. Compare todos os valores com uma fonte institucional rastreável ou a publicação original e confira a população e o momento da estimativa.
-2. Registre fonte, URL, data, escopo e número de linhas no campo `verificacao`, distinguindo fonte original de reprodução institucional.
-3. Altere `conferido` para `true` somente após a comparação integral; inclua um teste de regressão independente.
-4. Execute as verificações e revise a explicação mostrada na interface.
 
 Fontes indicadas no projeto incluem [MedlinePlus Genetics](https://medlineplus.gov/genetics/), [NHS England Genomics Education](https://www.genomicseducation.hee.nhs.uk/), [ACOG](https://www.acog.org/womens-health/faqs/carrier-screening), [GECKO](https://www.geneticseducation.ca/a-guide-to-understanding-prenatal-screening-tests) e as publicações citadas em cada página. A presença de uma referência não substitui a conferência da tabela nem a revisão especializada do conteúdo.
 
